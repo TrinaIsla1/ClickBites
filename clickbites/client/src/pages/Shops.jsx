@@ -6,7 +6,7 @@ import { useApp } from '../context/AppContext'
 import { useBizOK } from './Search'
 
 export default function Shops() {
-  const { db, F, patchF, resetFilters, avg } = useApp()
+  const { db, F, patchF, resetFilters, searchTick, avg } = useApp()
   const bizOK = useBizOK()
   const q = F.shopsQ.toLowerCase()
   const L = db.businesses.filter(
@@ -65,6 +65,7 @@ export default function Shops() {
           />
         ) : null}
         <SearchBox
+          key={searchTick}
           value={F.shopsQ}
           placeholder="Search shops by name or address..."
           ariaLabel="Search shops"

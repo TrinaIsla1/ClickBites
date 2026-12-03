@@ -70,6 +70,8 @@ const P = {
   ),
   flag: <path d="M5 21V4M5 4c5-4 9 4 14 0v10c-5 4-9-4-14 0" />,
   logout: <path d="M10 4H4v16h6M14 8l4 4-4 4M8 12h10" />,
+  trash: <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />,
+  trend: <path d="M3 17l6-6 4 4 8-8M15 7h6v6" />,
   list: <path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" />,
   receipt: (
     <>

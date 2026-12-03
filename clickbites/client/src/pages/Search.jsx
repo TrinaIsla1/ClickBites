@@ -20,7 +20,7 @@ export function useBizOK() {
 }
 
 export default function Search() {
-  const { db, F, patchF, resetFilters, loading, bz, cat, avg } = useApp()
+  const { db, F, patchF, resetFilters, searchTick, loading, bz, cat, avg } = useApp()
   const bizOK = useBizOK()
   const [filterOpen, setFilterOpen] = useState(false)
   const moreRef = useRef(null)
@@ -106,14 +106,26 @@ export default function Search() {
       })
   }
 
-  const getSuggestions = (val) =>
-    db.products
-      .filter((p) => p.active && p.name.toLowerCase().startsWith(val))
-      .map((p) => ({
+  const getSuggestions = (val) => {
+    const seen = new Set()
+    const hits = []
+    db.products.forEach((p) => {
+      const n = p.name.toLowerCase()
+      if (!p.active || seen.has(n)) return
+      const i = n.indexOf(val)
+      if (i < 0) return
+      seen.add(n)
+      hits.push({ p, i })
+    })
+    return hits
+      .sort((a, b) => a.i - b.i || a.p.name.localeCompare(b.p.name))
+      .slice(0, 8)
+      .map(({ p }) => ({
         key: p.id,
         label: p.name,
         onPick: () => patchF({ cat: 'All', foodQ: p.name, n: 8 }),
       }))
+  }
 
   let results
   if (loading) results = <Skeleton />
@@ -171,6 +183,7 @@ export default function Search() {
         ) : null}
 
         <SearchBox
+          key={searchTick}
           value={F.foodQ}
           placeholder="Try burger, rice meals, or a food item..."
           ariaLabel="Search food"

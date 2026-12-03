@@ -1,6 +1,17 @@
 import { useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { ReviewCard } from '../components/Cards'
+import Icon from '../components/Icon'
+import {
+  AreaChart,
+  BarChart,
+  Card,
+  Donut,
+  HBars,
+  Kpi,
+  lastMonths,
+  pct,
+} from '../components/Charts'
 import { DataTable, Field, Rate, Sidebar } from '../components/ui'
 import { useApp } from '../context/AppContext'
 import { friendly, sbErrBody } from '../lib/utils'
@@ -14,11 +25,11 @@ const TABS = [
   ['reviews', 'Reviews', 'review'],
   ['settings', 'Settings', 'settings'],
 ]
-const HEADS = ['Shop', 'Owner', 'Location', 'Rating', 'Action']
+const HEADS = ['Shop', 'Owner', 'Location', 'Rating', 'Actions']
 
 export default function Admin() {
   const { tab = 'dashboard' } = useParams()
-  const { db, bz, cat, go, role, need, err, toast, reload } = useApp()
+  const { db, bz, cat, avg, go, role, need, err, toast, reload } = useApp()
   const [er, setEr] = useState('')
   const [ver, setVer] = useState(0)
 
@@ -182,7 +193,7 @@ export default function Admin() {
         <td>
           <Rate bid={b.id} />
         </td>
-        <td>
+        <td className="actions-cell">
           <button
             className="btn btn-ghost btn-small"
             onClick={() => go(`shop/${b.id}`)}
@@ -191,18 +202,17 @@ export default function Admin() {
           </button>
           {acts ? (
             <>
-              {' '}
               <button
                 className="btn btn-ghost btn-small"
                 onClick={() => editAddress(b.id)}
               >
                 Edit location
-              </button>{' '}
+              </button>
               <button
                 className="btn btn-danger btn-small"
                 onClick={() => deleteShop(b.id)}
               >
-                Remove
+                <Icon name="trash" /> Delete
               </button>
             </>
           ) : null}
@@ -212,76 +222,148 @@ export default function Admin() {
 
   let h = null
   if (tab === 'dashboard') {
-    const userCount = db.users.filter((u) => u.role === 'normal_user').length
-    const ownerCount = db.users.filter(
-      (u) => u.role === 'business_owner',
+    const customers = db.users.filter((u) => u.role === 'normal_user').length
+    const owners = db.users.filter((u) => u.role === 'business_owner').length
+    const suspended = db.users.filter(
+      (u) => u.role !== 'admin' && !u.active,
     ).length
     const shopCount = db.businesses.length
     const reviewCount = db.ratings.length
-    const categoryCount = db.cats.length
+    const avgScore = reviewCount
+      ? db.ratings.reduce((s, r) => s + r.score, 0) / reviewCount
+      : 0
 
-    const totalUsers = Math.max(1, userCount + ownerCount)
-    const userDeg = (userCount / totalUsers) * 360
-    const metricTotal = Math.max(1, shopCount + reviewCount + categoryCount)
-    const d1 = (shopCount / metricTotal) * 360,
-      d2 = d1 + (reviewCount / metricTotal) * 360
-    const metricPie = `conic-gradient(#3b82f6 0deg ${d1}deg, #10b981 ${d1}deg ${d2}deg, #f59e0b ${d2}deg 360deg)`
+    /* reviews per month + 30-day trend */
+    const months = lastMonths(6)
+    const perMonth = months.map((m) => ({
+      label: m.label,
+      value: db.ratings.filter((r) => r.at >= m.start && r.at < m.end).length,
+    }))
+    const DAY = 864e5,
+      now = Date.now()
+    const last30 = db.ratings.filter((r) => r.at >= now - 30 * DAY).length
+    const prev30 = db.ratings.filter(
+      (r) => r.at >= now - 60 * DAY && r.at < now - 30 * DAY,
+    ).length
 
-    const Legend = ({ color, label, n }) => (
-      <div className="pie-legend-item">
-        <div className="pie-legend-left">
-          <span className="pie-color-box" style={{ background: color }}></span>{' '}
-          {label}
-        </div>
-        <strong>{n}</strong>
-      </div>
-    )
+    const dist = [5, 4, 3, 2, 1].map((n) => ({
+      label: `${n} ★`,
+      value: db.ratings.filter((r) => r.score === n).length,
+      color: n >= 4 ? '#10b981' : n === 3 ? '#f59e0b' : '#ef4444',
+    }))
+
+    const topShops = db.businesses
+      .map((b) => ({ b, r: avg(b.id) }))
+      .filter((x) => x.r.n)
+      .sort((x, y) => y.r.a - x.r.a || y.r.n - x.r.n)
+      .slice(0, 5)
+
+    const palette = ['#d35400', '#3b82f6', '#10b981', '#f59e0b', '#8b5cf6']
+    const byCat = db.cats
+      .map((c, i) => ({
+        label: c.name.length > 9 ? c.name.slice(0, 8) + '…' : c.name,
+        value: db.products.filter((p) => p.cat === c.id).length,
+        color: palette[i % palette.length],
+      }))
+      .slice(0, 8)
 
     h = (
       <>
-        <div className="stats-chart-grid">
-          <div className="chart-panel">
-            <h3>Users Distribution</h3>
-            <div
-              className="pie-container"
-              style={{
-                background: `conic-gradient(#d35400 0deg ${userDeg}deg, #e67e22 ${userDeg}deg 360deg)`,
-              }}
-            ></div>
-            <div className="pie-legend">
-              <Legend color="#d35400" label="Customers" n={userCount} />
-              <Legend color="#e67e22" label="Business Owners" n={ownerCount} />
-            </div>
-          </div>
-          <div className="chart-panel">
-            <h3>Platform Metrics Overview</h3>
-            <div
-              className="pie-container"
-              style={{ background: metricPie }}
-            ></div>
-            <div className="pie-legend">
-              <Legend color="#3b82f6" label="Local Shops" n={shopCount} />
-              <Legend
-                color="#10b981"
-                label="Feedback Entries"
-                n={reviewCount}
-              />
-              <Legend color="#f59e0b" label="Categories" n={categoryCount} />
-            </div>
-          </div>
+        <div className="kpi-grid">
+          <Kpi
+            icon="users"
+            label="Customers"
+            value={customers}
+            note={suspended ? `${suspended} suspended` : 'accounts'}
+          />
+          <Kpi
+            icon="store"
+            label="Local shops"
+            value={shopCount}
+            note={`${owners} owner${owners === 1 ? '' : 's'}`}
+            tone="blue"
+          />
+          <Kpi
+            icon="review"
+            label="Reviews (30 days)"
+            value={last30}
+            delta={pct(last30, prev30)}
+            note="vs previous 30"
+            tone="green"
+          />
+          <Kpi
+            icon="star"
+            label="Average rating"
+            value={reviewCount ? avgScore.toFixed(1) : '—'}
+            note={`${reviewCount} total review${reviewCount === 1 ? '' : 's'}`}
+            tone="amber"
+          />
         </div>
-        <div className="panel">
-          <div className="results-head">
-            <h3>Local shop listings</h3>
+
+        <div className="dash-grid wide-left">
+          <Card
+            title="Reviews over time"
+            sub="Verified feedback received per month"
+            right={<span className="chip-soft">Last 6 months</span>}
+          >
+            <AreaChart data={perMonth} />
+          </Card>
+          <Card title="Who is on ClickBites" sub="Accounts by role">
+            <Donut
+              centerLabel="Accounts"
+              data={[
+                { label: 'Customers', value: customers, color: '#d35400' },
+                { label: 'Shop owners', value: owners, color: '#3b82f6' },
+              ]}
+            />
+          </Card>
+        </div>
+
+        <div className="dash-grid three">
+          <Card title="Rating breakdown" sub="How customers score shops">
+            <HBars rows={dist} />
+          </Card>
+          <Card title="Top rated shops" sub="By verified average">
+            {topShops.length ? (
+              <ol className="rank-list">
+                {topShops.map(({ b, r }, i) => (
+                  <li key={b.id} onClick={() => go(`shop/${b.id}`)}>
+                    <span className="rank-n">{i + 1}</span>
+                    <span className="rank-name">{b.name}</span>
+                    <span className="rank-score">
+                      <Icon name="star" /> {r.a.toFixed(1)}
+                      <small>({r.n})</small>
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <p className="muted">No verified ratings yet.</p>
+            )}
+          </Card>
+          <Card title="Menu items by category" sub="Active and hidden products">
+            {byCat.length ? (
+              <BarChart data={byCat} />
+            ) : (
+              <p className="muted">No categories yet.</p>
+            )}
+          </Card>
+        </div>
+
+        <Card
+          title="Local shop listings"
+          sub="View, update the location or delete a listing"
+          right={
             <button
               className="btn btn-primary btn-small"
               onClick={() => go('admin/shops')}
             >
               + Add owner account
             </button>
-          </div>
-          <DataTable head={HEADS} rows={shopRows(false)} empty="No shops." />
-        </div>
+          }
+        >
+          <DataTable head={HEADS} rows={shopRows(true)} empty="No shops." />
+        </Card>
       </>
     )
   }
@@ -296,7 +378,7 @@ export default function Admin() {
             listing instantly.
           </p>
           <form key={ver} onSubmit={createOwner}>
-            <div className="row" style={{ marginBottom: 12 }}>
+            <div className="form-grid cols-3">
               <Field label="Owner name">
                 <input name="n" placeholder="e.g. Juan Dela Cruz" />
               </Field>
@@ -306,22 +388,19 @@ export default function Admin() {
               <Field label="Initial password (min 8)">
                 <input name="p" type="password" placeholder="••••••••" />
               </Field>
-            </div>
-            <div className="row" style={{ marginBottom: 16 }}>
               <Field label="Business name">
                 <input name="b" placeholder="e.g. Calbayog Grill" />
               </Field>
-              <Field label="Business address / location">
-                <input name="a" placeholder="e.g. Rueda St., Calbayog City" />
-              </Field>
+              <div className="span-2">
+                <Field label="Business address / location">
+                  <input name="a" placeholder="e.g. Rueda St., Calbayog City" />
+                </Field>
+              </div>
             </div>
-            <div className="err">{er}</div>
-            <button
-              className="btn btn-primary"
-              style={{ padding: '10px 24px', borderRadius: 12 }}
-            >
-              Create owner &amp; shop
-            </button>
+            <div className="form-actions">
+              <div className="err">{er}</div>
+              <button className="btn btn-primary">Create owner &amp; shop</button>
+            </div>
           </form>
         </div>
         <div className="panel">
@@ -357,13 +436,13 @@ export default function Admin() {
                     {u.active ? 'Active' : 'Suspended'}
                   </span>
                 </td>
-                <td>
+                <td className="actions-cell">
                   <button
                     className="btn btn-ghost btn-small"
                     onClick={() => editUser(u.id)}
                   >
                     Edit
-                  </button>{' '}
+                  </button>
                   <button
                     className={`btn ${u.active ? 'btn-danger' : 'btn-soft'} btn-small`}
                     onClick={() => toggleUser(u.id)}
@@ -444,18 +523,18 @@ export default function Admin() {
                           items
                         </span>
                       </td>
-                      <td style={{ textAlign: 'right' }}>
+                      <td style={{ textAlign: 'right' }} className="actions-cell end">
                         <button
                           className="btn btn-ghost btn-small"
                           onClick={() => renameCat(c.id)}
                         >
                           Rename
-                        </button>{' '}
+                        </button>
                         <button
                           className="btn btn-danger btn-small"
                           onClick={() => deleteCat(c.id)}
                         >
-                          Delete
+                          <Icon name="trash" /> Delete
                         </button>
                       </td>
                     </tr>
