@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import Icon from './Icon'
 import { useApp } from '../context/AppContext'
@@ -23,7 +23,30 @@ const Brand = ({ footer = false }) => (
 export function Topbar({ page }) {
   const { user, go, resetFilters } = useApp()
   const [navOpen, setNavOpen] = useState(false)
+  const menuRef = useRef(null)
   const loc = useLocation()
+
+  /* Close the mobile menu on outside tap or when the user scrolls */
+  useEffect(() => {
+    if (!navOpen) return
+
+    const close = () => setNavOpen(false)
+
+    const onPointerDown = (e) => {
+      // ignore taps inside the menu wrapper (hamburger button + card)
+      if (menuRef.current && !menuRef.current.contains(e.target)) close()
+    }
+
+    document.addEventListener('pointerdown', onPointerDown)
+    window.addEventListener('scroll', close, { passive: true })
+    window.addEventListener('touchmove', close, { passive: true })
+
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown)
+      window.removeEventListener('scroll', close)
+      window.removeEventListener('touchmove', close)
+    }
+  }, [navOpen])
 
   let actions = null
   if (user && (page === 'admin' || page === 'owner' || page === 'shop'))
@@ -88,7 +111,7 @@ export function Topbar({ page }) {
   return (
     <header className="topbar">
       <Brand />
-      <div className="mobile-menu-wrap">
+      <div className="mobile-menu-wrap" ref={menuRef}>
         {!hideMenu && (
           <button
             className="mobile-menu"

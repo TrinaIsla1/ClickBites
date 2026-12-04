@@ -3268,7 +3268,8 @@ td.actions-cell.end .btn {
 
 /* ==========================================================
    Phone menu (Log in / Sign up / Dashboard / Find food / Shops):
-   a small floating card that opens BESIDE the three-dash button
+   a small floating card that opens just UNDER the three-dash
+   button, with its right edge lined up to the button
    ========================================================== */
 .mobile-menu-wrap {
   display: contents; /* laptop: the wrapper is invisible, layout unchanged */
@@ -3285,9 +3286,9 @@ td.actions-cell.end .btn {
   }
   .topbar nav {
     left: auto;
-    right: calc(100% + 8px);
-    top: 0;
-    width: min(176px, 60vw);
+    right: 0;
+    top: calc(100% + 8px);
+    width: min(190px, 60vw);
     padding: 6px;
     gap: 2px;
     border: 1px solid var(--line);
