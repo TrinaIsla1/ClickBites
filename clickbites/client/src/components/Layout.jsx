@@ -72,6 +72,9 @@ export function Topbar({ page }) {
     setNavOpen(false)
   }
 
+  /* No three-dash menu on the admin / owner dashboards */
+  const hideMenu = page === 'admin' || page === 'owner'
+
   const link = (to, key, label, fresh) => (
     <Link
       to={`/${to}`}
@@ -85,62 +88,66 @@ export function Topbar({ page }) {
   return (
     <header className="topbar">
       <Brand />
-      <button
-        className="mobile-menu"
-        onClick={() => setNavOpen((o) => !o)}
-        aria-label="Open navigation"
-      >
-        <svg viewBox="0 0 24 24" className="icon-svg">
-          <path d="M4 6h16M4 12h16M4 18h16" />
-        </svg>
-      </button>
-      <nav
-        id="mainNav"
-        className={navOpen ? 'open' : ''}
-        aria-label="Main navigation"
-      >
-        {link('home', 'home', 'Discover')}
-        {link('search', 'search', 'Find food', true)}
-        {link('shops', 'shops', 'Shops', true)}
-        {!user ? (
-          <>
-            <a
-              href="#"
-              className="nav-mobile-only"
-              onClick={(e) => {
-                e.preventDefault()
-                setNavOpen(false)
-                go('login')
-              }}
-            >
-              Log in
-            </a>
-            <a
-              href="#"
-              className="nav-mobile-only"
-              onClick={(e) => {
-                e.preventDefault()
-                setNavOpen(false)
-                go('signup')
-              }}
-            >
-              Sign up
-            </a>
-          </>
-        ) : user.role !== 'normal_user' ? (
-          <a
-            href="#"
-            className="nav-mobile-only"
-            onClick={(e) => {
-              e.preventDefault()
-              setNavOpen(false)
-              go(dashPath(user))
-            }}
+      <div className="mobile-menu-wrap">
+        {!hideMenu && (
+          <button
+            className="mobile-menu"
+            onClick={() => setNavOpen((o) => !o)}
+            aria-label="Open navigation"
           >
-            Dashboard
-          </a>
-        ) : null}
-      </nav>
+            <svg viewBox="0 0 24 24" className="icon-svg">
+              <path d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+          </button>
+        )}
+        <nav
+          id="mainNav"
+          className={navOpen ? 'open' : ''}
+          aria-label="Main navigation"
+        >
+          {link('home', 'home', 'Discover')}
+          {link('search', 'search', 'Find food', true)}
+          {link('shops', 'shops', 'Shops', true)}
+          {!user ? (
+            <>
+              <a
+                href="#"
+                className="nav-mobile-only"
+                onClick={(e) => {
+                  e.preventDefault()
+                  setNavOpen(false)
+                  go('login')
+                }}
+              >
+                Log in
+              </a>
+              <a
+                href="#"
+                className="nav-mobile-only"
+                onClick={(e) => {
+                  e.preventDefault()
+                  setNavOpen(false)
+                  go('signup')
+                }}
+              >
+                Sign up
+              </a>
+            </>
+          ) : user.role !== 'normal_user' ? (
+            <a
+              href="#"
+              className="nav-mobile-only"
+              onClick={(e) => {
+                e.preventDefault()
+                setNavOpen(false)
+                go(dashPath(user))
+              }}
+            >
+              Dashboard
+            </a>
+          ) : null}
+        </nav>
+      </div>
       <div className="nav-actions">{actions}</div>
     </header>
   )

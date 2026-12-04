@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import Icon from '../components/Icon'
 import { BackLink, Field, PasswordInput } from '../components/ui'
 import { useApp } from '../context/AppContext'
+import { LegalModal } from './Legal'
 import { dashPath, friendly, validMob, validPw } from '../lib/utils'
 import { sb } from '../lib/supabase'
 
@@ -53,6 +54,7 @@ export default function Auth({ type }) {
     err,
   } = useApp()
   const [er, setEr] = useState('')
+  const [legal, setLegal] = useState(null) // 'terms' | 'privacy' | null
   useEffect(() => setEr(''), [type])
   const C = COPY[type]
 
@@ -90,7 +92,8 @@ export default function Auth({ type }) {
     if (pw) return setEr(pw)
     if (!f.elements.t.checked)
       return setEr('Please accept the Terms and Privacy Policy.')
-    const { data, error } = await sb.auth.signUp({ //sign up the user with email and password using supabase
+    const { data, error } = await sb.auth.signUp({
+      //sign up the user with email and password using supabase
       email: e,
       password: p,
       options: { data: { name, phone: m } },
@@ -230,8 +233,26 @@ export default function Auth({ type }) {
           placeholder="Re-enter password"
         />
         <label className="checkline">
-          <input type="checkbox" name="t" /> I agree to the Terms and Privacy
-          Policy (new customers).
+          <input type="checkbox" name="t" />
+          <span>
+            I agree to the{' '}
+            <button
+              type="button"
+              className="link"
+              onClick={() => setLegal('terms')}
+            >
+              Terms
+            </button>{' '}
+            and{' '}
+            <button
+              type="button"
+              className="link"
+              onClick={() => setLegal('privacy')}
+            >
+              Privacy Policy
+            </button>{' '}
+            (new customers).
+          </span>
         </label>
       </>
     )
@@ -412,6 +433,13 @@ export default function Auth({ type }) {
           </p>
         </div>
       </div>
+      {legal ? (
+        <LegalModal
+          kind={legal}
+          onClose={() => setLegal(null)}
+          onSwitch={setLegal}
+        />
+      ) : null}
     </section>
   )
 }

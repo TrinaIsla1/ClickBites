@@ -13,6 +13,7 @@ import Review from './pages/Review'
 import Profile from './pages/Profile'
 import Owner from './pages/Owner'
 import Admin from './pages/Admin'
+import Legal from './pages/Legal'
 
 /* Page guards (same rules as the original site) */
 function Guard({ role, children }) {
@@ -113,6 +114,8 @@ export default function App() {
             <Route path="/search" element={<Search />} />
             <Route path="/shops" element={<Shops />} />
             <Route path="/shop/:id" element={<Shop />} />
+            <Route path="/terms" element={<Legal />} />
+            <Route path="/privacy" element={<Legal />} />
             <Route
               path="/signup"
               element={
